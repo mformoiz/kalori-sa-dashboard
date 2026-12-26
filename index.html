@@ -113,6 +113,49 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   color:var(--err);font-size:13px;font-weight:550;line-height:1.4;
 }
 .lock-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft);font-size:12px;color:var(--muted);text-align:center}
+.email-input{
+  width:100%;height:48px;
+  padding:0 14px;
+  border:1.5px solid var(--line);border-radius:12px;
+  background:#FCFAF6;color:var(--ink);
+  font-size:16px;font-family:inherit;
+  outline:none;transition:border-color .15s,box-shadow .15s,background .15s;
+}
+.email-input:focus{border-color:var(--green);background:#fff;box-shadow:0 0 0 3px rgba(14,90,67,0.12)}
+.otp-input{
+  width:100%;height:56px;
+  padding:0 14px;
+  border:1.5px solid var(--line);border-radius:12px;
+  background:#FCFAF6;color:var(--green-d);
+  font-size:28px;font-weight:800;text-align:center;letter-spacing:0.32em;
+  font-variant-numeric:tabular-nums;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  outline:none;transition:border-color .15s,box-shadow .15s,background .15s;
+}
+.otp-input::placeholder{color:#C8C2B5;font-weight:600;letter-spacing:0.32em}
+.otp-input:focus{border-color:var(--green);background:#fff;box-shadow:0 0 0 3px rgba(14,90,67,0.12)}
+.sent-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 12px;border-radius:10px;margin-bottom:14px;
+  background:var(--green-l);border:1px solid rgba(14,90,67,0.16);
+  color:var(--green-d);font-size:13px;line-height:1.35;
+}
+.sent-banner strong{word-break:break-all}
+.link-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:14px;font-size:13px;
+}
+.link-btn{
+  border:none;background:none;padding:4px 2px;
+  color:var(--green-d);font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:2px;
+}
+.link-btn:disabled{color:var(--muted);text-decoration:none;cursor:default}
+.link-muted{color:var(--muted);font-weight:550}
+.lock-ok{
+  margin-top:12px;padding:10px 12px;border-radius:10px;
+  background:var(--green-l);border:1px solid rgba(14,90,67,0.2);
+  color:var(--green-d);font-size:13px;font-weight:550;line-height:1.4;
+}
 
 /* Dashboard shell */
 .wrap{max-width:1040px;margin:0 auto;padding:14px 14px 40px}
@@ -296,7 +339,7 @@ table.metrics-table{
 </head>
 <body>
 
-<!-- PRIVATE LOCK SCREEN (zero metrics in static HTML) -->
+<!-- PRIVATE EMAIL SIGN-IN SCREEN (zero metrics or secrets in static HTML) -->
 <main id="lockScreen" class="lock-shell">
   <div class="lock-card">
     <div class="lock-head">
@@ -315,19 +358,35 @@ table.metrics-table{
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
         <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
       </svg>
-      Private access only
+      Private owner access
     </div>
-    <p class="lock-copy">Enter your dashboard access key to view live waitlist traffic and signup metrics. Nothing is loaded or stored in this page without authentication.</p>
-    <form id="unlockForm" autocomplete="off">
-      <label class="field-label" for="keyInput">Access key</label>
-      <div class="key-row">
-        <input id="keyInput" class="key-input" type="password" placeholder="Paste access key" required autocomplete="off" spellcheck="false" autocapitalize="none">
-        <button id="toggleVis" class="toggle-vis" type="button" aria-label="Show access key">Show</button>
-      </div>
-      <button id="unlockBtn" class="btn-primary" type="submit">Unlock dashboard</button>
-      <div id="lockErr" class="lock-err hidden" role="alert"></div>
+
+    <!-- Step 1: Enter authorized email -->
+    <form id="emailForm" autocomplete="on">
+      <p class="lock-copy">Enter your authorized Gmail address to receive a one-time 6-digit sign-in code. Nothing is loaded in this page until you sign in.</p>
+      <label class="field-label" for="emailInput">Email address</label>
+      <input id="emailInput" class="email-input" type="email" inputmode="email" placeholder="you@gmail.com" required autocomplete="email" spellcheck="false" autocapitalize="none">
+      <button id="sendCodeBtn" class="btn-primary" type="submit">Send 6-digit code</button>
     </form>
-    <div class="lock-foot">Saved locally on this device until you tap Lock.</div>
+
+    <!-- Step 2: Enter 6-digit OTP code -->
+    <form id="codeForm" class="hidden" autocomplete="off">
+      <div class="sent-banner">
+        <span>Code sent to <strong id="sentToEmail"></strong></span>
+        <button id="changeEmailTop" class="link-btn" type="button">Change</button>
+      </div>
+      <label class="field-label" for="codeInput">6-digit code</label>
+      <input id="codeInput" class="otp-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••••" required autocomplete="one-time-code" aria-label="6-digit sign-in code">
+      <button id="verifyBtn" class="btn-primary" type="submit">Sign in</button>
+      <div class="link-row">
+        <button id="resendBtn" class="link-btn" type="button">Resend code</button>
+        <button id="changeEmailBtn" class="link-btn link-muted" type="button">Use another email</button>
+      </div>
+    </form>
+
+    <div id="lockOk" class="lock-ok hidden" role="status"></div>
+    <div id="lockErr" class="lock-err hidden" role="alert"></div>
+    <div class="lock-foot">Signed-in sessions stay active on this device for 30 days until you tap Sign out.</div>
   </div>
 </main>
 
@@ -356,12 +415,13 @@ table.metrics-table{
         </svg>
         <span>Refresh</span>
       </button>
-      <button id="lockBtn" class="btn-ghost btn-lock" type="button" aria-label="Lock dashboard">
+      <button id="lockBtn" class="btn-ghost btn-lock" type="button" aria-label="Sign out">
         <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
         </svg>
-        <span>Lock</span>
+        <span>Sign out</span>
       </button>
     </div>
   </header>
@@ -480,8 +540,13 @@ table.metrics-table{
 (function () {
   "use strict";
 
-  var API_URL = "https://kalorisa.app/api/metrics";
-  var STORAGE_KEY = "kalorisa_dash_key";
+  var API_BASE = "https://kalorisa.app";
+  var API_URL = API_BASE + "/api/metrics";
+  var REQ_CODE_URL = API_BASE + "/api/auth/request-code";
+  var VERIFY_CODE_URL = API_BASE + "/api/auth/verify-code";
+  var STORAGE_KEY = "kalorisa_dash_token";
+  var LEGACY_STORAGE_KEY = "kalorisa_dash_key";
+  var EMAIL_KEY = "kalorisa_dash_email";
   var REFRESH_MS = 60000;
   var AR_COLOR = "#0E5A43";
   var AR_FILL = "rgba(14, 90, 67, 0.14)";
@@ -499,12 +564,17 @@ table.metrics-table{
 
   var state = {
     key: null,
+    email: "",
     data: null,
     windowMode: "last_24h",
     trendMetric: "real_browser_loads",
     timerId: null,
+    resendTimerId: null,
+    resendLeft: 0,
     lastFetchAt: 0,
     fetching: false,
+    verifying: false,
+    sending: false,
     trendChart: null,
     funnelChart: null
   };
@@ -512,10 +582,17 @@ table.metrics-table{
   var el = {
     lockScreen: document.getElementById("lockScreen"),
     dash: document.getElementById("dash"),
-    unlockForm: document.getElementById("unlockForm"),
-    keyInput: document.getElementById("keyInput"),
-    toggleVis: document.getElementById("toggleVis"),
-    unlockBtn: document.getElementById("unlockBtn"),
+    emailForm: document.getElementById("emailForm"),
+    emailInput: document.getElementById("emailInput"),
+    sendCodeBtn: document.getElementById("sendCodeBtn"),
+    codeForm: document.getElementById("codeForm"),
+    sentToEmail: document.getElementById("sentToEmail"),
+    codeInput: document.getElementById("codeInput"),
+    verifyBtn: document.getElementById("verifyBtn"),
+    resendBtn: document.getElementById("resendBtn"),
+    changeEmailTop: document.getElementById("changeEmailTop"),
+    changeEmailBtn: document.getElementById("changeEmailBtn"),
+    lockOk: document.getElementById("lockOk"),
     lockErr: document.getElementById("lockErr"),
     refreshBtn: document.getElementById("refreshBtn"),
     lockBtn: document.getElementById("lockBtn"),
@@ -587,8 +664,66 @@ table.metrics-table{
       el.lockErr.classList.add("hidden");
       return;
     }
+    el.lockOk.textContent = "";
+    el.lockOk.classList.add("hidden");
     el.lockErr.textContent = msg;
     el.lockErr.classList.remove("hidden");
+  }
+
+  function showLockOk(msg) {
+    if (!msg) {
+      el.lockOk.textContent = "";
+      el.lockOk.classList.add("hidden");
+      return;
+    }
+    el.lockErr.textContent = "";
+    el.lockErr.classList.add("hidden");
+    el.lockOk.textContent = msg;
+    el.lockOk.classList.remove("hidden");
+  }
+
+  function stopResendCooldown() {
+    if (state.resendTimerId !== null) {
+      clearInterval(state.resendTimerId);
+      state.resendTimerId = null;
+    }
+    state.resendLeft = 0;
+    el.resendBtn.disabled = false;
+    el.resendBtn.textContent = "Resend code";
+  }
+
+  function startResendCooldown(sec) {
+    stopResendCooldown();
+    state.resendLeft = sec;
+    el.resendBtn.disabled = true;
+    el.resendBtn.textContent = "Resend in " + state.resendLeft + "s";
+    state.resendTimerId = setInterval(function () {
+      state.resendLeft -= 1;
+      if (state.resendLeft <= 0) {
+        stopResendCooldown();
+      } else {
+        el.resendBtn.textContent = "Resend in " + state.resendLeft + "s";
+      }
+    }, 1000);
+  }
+
+  function showEmailStep() {
+    stopResendCooldown();
+    el.codeForm.classList.add("hidden");
+    el.emailForm.classList.remove("hidden");
+    el.codeInput.value = "";
+    showLockOk("");
+    showLockErr("");
+    if (state.email) el.emailInput.value = state.email;
+  }
+
+  function showCodeStep(email) {
+    state.email = email;
+    el.sentToEmail.textContent = email;
+    el.emailForm.classList.add("hidden");
+    el.codeForm.classList.remove("hidden");
+    el.codeInput.value = "";
+    try { el.codeInput.focus(); } catch (e) {}
   }
 
   function showDashErr(msg) {
@@ -624,11 +759,15 @@ table.metrics-table{
 
   function lockDashboard(reason) {
     stopTimer();
+    stopResendCooldown();
     destroyCharts();
     state.key = null;
     state.data = null;
     state.lastFetchAt = 0;
-    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    } catch (e) {}
     el.tableBody.innerHTML = "";
     el.kpiReal.textContent = "—";
     el.kpiIg.textContent = "—";
@@ -638,16 +777,94 @@ table.metrics-table{
     el.windowRange.textContent = "";
     el.dash.classList.add("hidden");
     el.lockScreen.classList.remove("hidden");
-    el.keyInput.value = "";
+    showEmailStep();
     showDashErr("");
     showLockErr(reason || "");
   }
 
   function showDashboard() {
+    stopResendCooldown();
     el.lockScreen.classList.add("hidden");
     el.dash.classList.remove("hidden");
     showLockErr("");
+    showLockOk("");
     startTimer();
+  }
+
+  async function requestCode(email) {
+    if (state.sending) return false;
+    state.sending = true;
+    el.sendCodeBtn.disabled = true;
+    el.sendCodeBtn.textContent = "Sending code…";
+    el.resendBtn.disabled = true;
+    showLockErr("");
+    showLockOk("");
+    try {
+      var res = await fetch(REQ_CODE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ email: email }),
+        cache: "no-store",
+        mode: "cors"
+      });
+      var data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok || !data.ok) {
+        showLockErr(data.message || "Could not send a sign-in code. Please try again.");
+        if (state.resendLeft <= 0) el.resendBtn.disabled = false;
+        return false;
+      }
+      try { localStorage.setItem(EMAIL_KEY, email); } catch (e) {}
+      showCodeStep(email);
+      showLockOk("Check your inbox (and spam folder just in case) for your 6-digit code.");
+      startResendCooldown(30);
+      return true;
+    } catch (err) {
+      showLockErr("Could not reach the sign-in service. Check your connection and try again.");
+      if (state.resendLeft <= 0) el.resendBtn.disabled = false;
+      return false;
+    } finally {
+      state.sending = false;
+      el.sendCodeBtn.disabled = false;
+      el.sendCodeBtn.textContent = "Send 6-digit code";
+    }
+  }
+
+  async function verifyCode(email, code) {
+    if (state.verifying) return false;
+    state.verifying = true;
+    el.verifyBtn.disabled = true;
+    el.verifyBtn.textContent = "Signing in…";
+    showLockErr("");
+    showLockOk("");
+    try {
+      var res = await fetch(VERIFY_CODE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ email: email, code: code }),
+        cache: "no-store",
+        mode: "cors"
+      });
+      var data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok || !data.ok || !data.token) {
+        showLockErr(data.message || "Invalid or expired code. Please try again.");
+        return false;
+      }
+      state.email = data.email || email;
+      try {
+        localStorage.setItem(STORAGE_KEY, data.token);
+        localStorage.setItem(EMAIL_KEY, state.email);
+      } catch (e) {}
+      return await loadMetrics(data.token);
+    } catch (err) {
+      showLockErr("Could not verify your code. Check your connection and try again.");
+      return false;
+    } finally {
+      state.verifying = false;
+      el.verifyBtn.disabled = false;
+      el.verifyBtn.textContent = "Sign in";
+    }
   }
 
   async function loadMetrics(key, opts) {
@@ -656,8 +873,8 @@ table.metrics-table{
     state.fetching = true;
 
     if (!opts.silent && el.dash.classList.contains("hidden")) {
-      el.unlockBtn.disabled = true;
-      el.unlockBtn.textContent = "Checking key…";
+      el.verifyBtn.disabled = true;
+      el.verifyBtn.textContent = "Loading dashboard…";
     } else {
       el.refreshBtn.disabled = true;
       el.refreshBtn.classList.add("spinning");
@@ -676,10 +893,11 @@ table.metrics-table{
 
       if (res.status === 401 || res.status === 403) {
         if (!el.dash.classList.contains("hidden")) {
-          lockDashboard("Access key was rejected or rotated. Enter your current key.");
+          lockDashboard("Your session expired. Sign in again with a new 6-digit code.");
         } else {
           try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-          showLockErr("Invalid access key. Please try again.");
+          showEmailStep();
+          if (!opts.silent) showLockErr("Your session expired. Please request a new code.");
         }
         return false;
       }
@@ -711,8 +929,8 @@ table.metrics-table{
       return false;
     } finally {
       state.fetching = false;
-      el.unlockBtn.disabled = false;
-      el.unlockBtn.textContent = "Unlock dashboard";
+      el.verifyBtn.disabled = false;
+      el.verifyBtn.textContent = "Sign in";
       el.refreshBtn.disabled = false;
       el.refreshBtn.classList.remove("spinning");
     }
@@ -1009,21 +1227,43 @@ table.metrics-table{
   }
 
   // Event wiring
-  el.toggleVis.addEventListener("click", function () {
-    var hidden = el.keyInput.type === "password";
-    el.keyInput.type = hidden ? "text" : "password";
-    el.toggleVis.textContent = hidden ? "Hide" : "Show";
-  });
-
-  el.unlockForm.addEventListener("submit", function (e) {
+  el.emailForm.addEventListener("submit", function (e) {
     e.preventDefault();
-    var key = el.keyInput.value.trim();
-    if (!key) {
-      showLockErr("Please enter your access key.");
+    var email = el.emailInput.value.trim().toLowerCase();
+    if (!email || email.indexOf("@") === -1) {
+      showLockErr("Please enter a valid email address.");
       return;
     }
-    showLockErr("");
-    loadMetrics(key);
+    requestCode(email);
+  });
+
+  el.codeForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var code = el.codeInput.value.replace(/[^0-9]/g, "");
+    if (code.length !== 6) {
+      showLockErr("Please enter all 6 digits from your email.");
+      return;
+    }
+    verifyCode(state.email, code);
+  });
+
+  el.codeInput.addEventListener("input", function () {
+    var cleaned = el.codeInput.value.replace(/[^0-9]/g, "").slice(0, 6);
+    if (el.codeInput.value !== cleaned) el.codeInput.value = cleaned;
+    if (cleaned.length === 6 && !state.verifying) {
+      verifyCode(state.email, cleaned);
+    }
+  });
+
+  el.resendBtn.addEventListener("click", function () {
+    if (state.email && state.resendLeft <= 0) requestCode(state.email);
+  });
+
+  [el.changeEmailTop, el.changeEmailBtn].forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      showEmailStep();
+      try { el.emailInput.focus(); } catch (e) {}
+    });
   });
 
   el.refreshBtn.addEventListener("click", function () {
@@ -1066,24 +1306,19 @@ table.metrics-table{
     if (state.data && !state.trendChart) renderCharts();
   });
 
-  // Auto-unlock via #key= fragment (immediately stripped via history.replaceState) or saved localStorage key
-  function extractHashKey() {
-    var h = window.location.hash || "";
-    if (!h) return null;
-    var match = h.match(/(?:^#|&)key=([^&]+)/);
-    if (!match) return null;
-    try {
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-    } catch (e) {}
-    try { return decodeURIComponent(match[1]).trim(); } catch (e) { return match[1].trim(); }
-  }
+  // Pre-fill last used email on this device and restore saved 30-day session token
+  try {
+    var savedEmail = (localStorage.getItem(EMAIL_KEY) || "").trim();
+    if (savedEmail) {
+      state.email = savedEmail;
+      el.emailInput.value = savedEmail;
+    }
+  } catch (e) {}
 
-  var initialKey = extractHashKey();
-  if (!initialKey) {
-    try { initialKey = (localStorage.getItem(STORAGE_KEY) || "").trim(); } catch (e) { initialKey = ""; }
-  }
-  if (initialKey) {
-    loadMetrics(initialKey);
+  var initialToken = "";
+  try { initialToken = (localStorage.getItem(STORAGE_KEY) || "").trim(); } catch (e) {}
+  if (initialToken) {
+    loadMetrics(initialToken, { silent: true });
   }
 })();
 </script>
