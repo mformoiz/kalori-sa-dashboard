@@ -1144,10 +1144,10 @@ table.metrics-table{
       " · EN " + (en.tracked_sessions ? fmtNum(en.avg_scroll_pct) + "%" : "—");
 
     el.engClicks.textContent = fmtNum(comb.total_clicks);
-    el.engClicksSub.textContent = fmtNum(comb.cta_clicks) + " CTA taps · AR " + fmtNum(ar.total_clicks) + " · EN " + fmtNum(en.total_clicks);
+    el.engClicksSub.textContent = "CTA " + fmtNum(comb.cta_clicks) + " · AR " + fmtNum(ar.total_clicks) + " · EN " + fmtNum(en.total_clicks);
 
     el.engEmail.textContent = fmtNum(comb.email_focus_count);
-    el.engEmailSub.textContent = fmtNum(comb.bounced_under_5s) + " quick exits <5s · " + fmtNum(comb.submit_attempt_count) + " submit attempts";
+    el.engEmailSub.textContent = "<5s exits " + fmtNum(comb.bounced_under_5s) + " · submits " + fmtNum(comb.submit_attempt_count);
 
     var rows = [
       { label: "Tracked visits", a: ar.tracked_sessions, e: en.tracked_sessions, c: comb.tracked_sessions },
