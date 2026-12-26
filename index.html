@@ -281,6 +281,11 @@ header.topbar{
 .chip:hover{border-color:var(--green);color:var(--green-d)}
 .chip.active{background:var(--green);border-color:var(--green);color:#fff}
 
+.eng-section{margin-bottom:14px}
+.eng-head{margin:4px 2px 10px}
+.section-title{font-size:16.5px;font-weight:800;color:var(--ink);letter-spacing:-0.01em}
+.eng-note{background:#FFF8EA;border:1px solid #F1CF8A;color:#6B4E12;border-radius:12px;padding:10px 12px;font-size:12.5px;margin-bottom:10px}
+.eng-table-wrap{margin-top:14px}
 .chart-box{position:relative;width:100%;height:240px}
 @media(min-width:640px){.chart-box{height:270px}}
 .chart-box-bar{position:relative;width:100%;height:250px}
@@ -471,6 +476,61 @@ table.metrics-table{
     </div>
   </section>
 
+  <section class="eng-section" aria-label="Landing page engagement">
+    <div class="eng-head">
+      <h2 class="section-title">Landing Page Engagement</h2>
+      <p id="engSub" class="card-sub">Time on page, scroll depth and on-page clicks — Arabic / vs English /en/</p>
+    </div>
+    <div id="engEmptyNote" class="eng-note hidden">Tracking started 27 Dec 2026 — live dwell time and clicks appear here as new visitors arrive.</div>
+    <div class="kpi-grid">
+      <div class="kpi kpi-accent">
+        <span class="kpi-label">Avg Time on Page</span>
+        <span id="engAvgDwell" class="kpi-value num">—</span>
+        <span id="engAvgDwellSub" class="kpi-sub num"></span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Avg Scroll Depth</span>
+        <span id="engScroll" class="kpi-value num">—</span>
+        <span id="engScrollSub" class="kpi-sub num"></span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">On-Page Clicks</span>
+        <span id="engClicks" class="kpi-value num">—</span>
+        <span id="engClicksSub" class="kpi-sub num"></span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Email Box Taps</span>
+        <span id="engEmail" class="kpi-value num">—</span>
+        <span id="engEmailSub" class="kpi-sub num"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Time on Page Distribution</h2>
+          <p id="engChartSub" class="card-sub">Tracked visits by time spent on page — Arabic / vs English /en/</p>
+        </div>
+      </div>
+      <div class="chart-box-bar">
+        <canvas id="dwellChart" aria-label="Time on page distribution bar chart"></canvas>
+        <div id="dwellFallback" class="chart-fallback hidden">Chart could not load right now — engagement cards above are live.</div>
+      </div>
+      <div class="table-wrap eng-table-wrap">
+        <table class="metrics-table">
+          <thead>
+            <tr>
+              <th>Engagement</th>
+              <th>Arabic /</th>
+              <th>English /en/</th>
+              <th>Combined</th>
+            </tr>
+          </thead>
+          <tbody id="engTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section class="card">
     <div class="card-head">
       <div>
@@ -576,7 +636,8 @@ table.metrics-table{
     verifying: false,
     sending: false,
     trendChart: null,
-    funnelChart: null
+    funnelChart: null,
+    dwellChart: null
   };
 
   var el = {
@@ -617,6 +678,20 @@ table.metrics-table{
     earliestNote: document.getElementById("earliestNote"),
     trendCanvas: document.getElementById("trendChart"),
     funnelCanvas: document.getElementById("funnelChart"),
+    engSub: document.getElementById("engSub"),
+    engEmptyNote: document.getElementById("engEmptyNote"),
+    engAvgDwell: document.getElementById("engAvgDwell"),
+    engAvgDwellSub: document.getElementById("engAvgDwellSub"),
+    engScroll: document.getElementById("engScroll"),
+    engScrollSub: document.getElementById("engScrollSub"),
+    engClicks: document.getElementById("engClicks"),
+    engClicksSub: document.getElementById("engClicksSub"),
+    engEmail: document.getElementById("engEmail"),
+    engEmailSub: document.getElementById("engEmailSub"),
+    engChartSub: document.getElementById("engChartSub"),
+    engTableBody: document.getElementById("engTableBody"),
+    dwellCanvas: document.getElementById("dwellChart"),
+    dwellFallback: document.getElementById("dwellFallback"),
     trendFallback: document.getElementById("trendFallback"),
     barFallback: document.getElementById("barFallback")
   };
@@ -739,6 +814,7 @@ table.metrics-table{
   function destroyCharts() {
     if (state.trendChart) { state.trendChart.destroy(); state.trendChart = null; }
     if (state.funnelChart) { state.funnelChart.destroy(); state.funnelChart = null; }
+    if (state.dwellChart) { state.dwellChart.destroy(); state.dwellChart = null; }
   }
 
   function stopTimer() {
@@ -1012,6 +1088,128 @@ table.metrics-table{
     el.barSub.textContent = "Arabic / vs English /en/ — " + (is24 ? "Past 24 hours" : "All-time");
 
     renderCharts();
+    renderEngagement();
+  }
+
+  // ---------- Landing Page Engagement ----------
+  function fmtDur(sec) {
+    var s = Number(sec || 0);
+    if (!isFinite(s) || s < 0) s = 0;
+    if (s < 60) return (Math.round(s * 10) / 10).toFixed(1) + "s";
+    var m = Math.floor(s / 60);
+    var r = Math.round(s - m * 60);
+    if (r === 60) { m += 1; r = 0; }
+    return m + "m " + r + "s";
+  }
+
+  function emptyEng() {
+    return {
+      tracked_sessions: 0, avg_dwell_sec: 0, median_dwell_sec: 0, avg_scroll_pct: 0,
+      total_clicks: 0, cta_clicks: 0, email_focus_count: 0, submit_attempt_count: 0, bounced_under_5s: 0,
+      dwell_buckets: { "0_5s": 0, "5_15s": 0, "15_30s": 0, "30_60s": 0, "60s_plus": 0 }
+    };
+  }
+
+  function engGroup(g) {
+    var e = emptyEng();
+    if (!g) return e;
+    for (var k in e) {
+      if (k === "dwell_buckets") continue;
+      if (g[k] !== undefined && g[k] !== null) e[k] = Number(g[k]) || 0;
+    }
+    var b = g.dwell_buckets || {};
+    for (var bk in e.dwell_buckets) e.dwell_buckets[bk] = Number(b[bk] || 0) || 0;
+    return e;
+  }
+
+  function renderEngagement() {
+    var d = state.data;
+    if (!d || !el.engAvgDwell) return;
+    var is24 = state.windowMode === "last_24h";
+    var eng = d.engagement || {};
+    var w = (is24 ? eng.last_24h : eng.all_time) || {};
+    var ar = engGroup(w.ar), en = engGroup(w.en), comb = engGroup(w.combined);
+    var winLabel = is24 ? "Past 24 hours" : "All-time";
+
+    el.engSub.textContent = "Time on page, scroll depth and on-page clicks — Arabic / vs English /en/ — " + winLabel;
+    el.engChartSub.textContent = "Tracked visits by time spent on page — Arabic / vs English /en/ — " + winLabel;
+    el.engEmptyNote.classList.toggle("hidden", comb.tracked_sessions > 0);
+
+    el.engAvgDwell.textContent = comb.tracked_sessions ? fmtDur(comb.avg_dwell_sec) : "—";
+    el.engAvgDwellSub.textContent = "Median " + (comb.tracked_sessions ? fmtDur(comb.median_dwell_sec) : "—") +
+      " · " + fmtNum(comb.tracked_sessions) + " tracked visit" + (comb.tracked_sessions === 1 ? "" : "s");
+
+    el.engScroll.textContent = comb.tracked_sessions ? fmtNum(comb.avg_scroll_pct) + "%" : "—";
+    el.engScrollSub.textContent = "AR " + (ar.tracked_sessions ? fmtNum(ar.avg_scroll_pct) + "%" : "—") +
+      " · EN " + (en.tracked_sessions ? fmtNum(en.avg_scroll_pct) + "%" : "—");
+
+    el.engClicks.textContent = fmtNum(comb.total_clicks);
+    el.engClicksSub.textContent = fmtNum(comb.cta_clicks) + " CTA taps · AR " + fmtNum(ar.total_clicks) + " · EN " + fmtNum(en.total_clicks);
+
+    el.engEmail.textContent = fmtNum(comb.email_focus_count);
+    el.engEmailSub.textContent = fmtNum(comb.bounced_under_5s) + " quick exits <5s · " + fmtNum(comb.submit_attempt_count) + " submit attempts";
+
+    var rows = [
+      { label: "Tracked visits", a: ar.tracked_sessions, e: en.tracked_sessions, c: comb.tracked_sessions },
+      { label: "Avg time on page", a: ar.tracked_sessions ? fmtDur(ar.avg_dwell_sec) : "—", e: en.tracked_sessions ? fmtDur(en.avg_dwell_sec) : "—", c: comb.tracked_sessions ? fmtDur(comb.avg_dwell_sec) : "—", raw: true },
+      { label: "Median time on page", a: ar.tracked_sessions ? fmtDur(ar.median_dwell_sec) : "—", e: en.tracked_sessions ? fmtDur(en.median_dwell_sec) : "—", c: comb.tracked_sessions ? fmtDur(comb.median_dwell_sec) : "—", raw: true },
+      { label: "Avg scroll depth", a: ar.tracked_sessions ? ar.avg_scroll_pct + "%" : "—", e: en.tracked_sessions ? en.avg_scroll_pct + "%" : "—", c: comb.tracked_sessions ? comb.avg_scroll_pct + "%" : "—", raw: true },
+      { label: "On-page clicks", a: ar.total_clicks, e: en.total_clicks, c: comb.total_clicks },
+      { label: "CTA taps", a: ar.cta_clicks, e: en.cta_clicks, c: comb.cta_clicks },
+      { label: "Email box taps", a: ar.email_focus_count, e: en.email_focus_count, c: comb.email_focus_count },
+      { label: "Submit attempts", a: ar.submit_attempt_count, e: en.submit_attempt_count, c: comb.submit_attempt_count },
+      { label: "Quick exits (under 5s)", a: ar.bounced_under_5s, e: en.bounced_under_5s, c: comb.bounced_under_5s }
+    ];
+    el.engTableBody.innerHTML = rows.map(function (r) {
+      var f = function (v) { return r.raw ? v : fmtNum(v); };
+      return "<tr><td>" + r.label + "</td>" +
+        '<td class="col-ar num">' + f(r.a) + "</td>" +
+        '<td class="col-en num">' + f(r.e) + "</td>" +
+        '<td class="col-all num">' + f(r.c) + "</td></tr>";
+    }).join("");
+
+    if (typeof window.Chart === "undefined") {
+      el.dwellCanvas.classList.add("hidden");
+      el.dwellFallback.classList.remove("hidden");
+      return;
+    }
+    el.dwellCanvas.classList.remove("hidden");
+    el.dwellFallback.classList.add("hidden");
+    var keys = ["0_5s", "5_15s", "15_30s", "30_60s", "60s_plus"];
+    if (state.dwellChart) state.dwellChart.destroy();
+    state.dwellChart = new Chart(el.dwellCanvas.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: ["0–5s", "5–15s", "15–30s", "30–60s", "60s+"],
+        datasets: [
+          { label: "Arabic /", data: keys.map(function (k) { return ar.dwell_buckets[k]; }), backgroundColor: AR_COLOR, borderRadius: 6, borderSkipped: false, maxBarThickness: 28 },
+          { label: "English /en/", data: keys.map(function (k) { return en.dwell_buckets[k]; }), backgroundColor: EN_COLOR, borderRadius: 6, borderSkipped: false, maxBarThickness: 28 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: true, position: "bottom", labels: { boxWidth: 10, boxHeight: 10, font: { size: 11 } } },
+          tooltip: {
+            backgroundColor: "#1A202C", titleColor: "#F7F4EE", bodyColor: "#FFFFFF", padding: 10, cornerRadius: 10,
+            callbacks: {
+              label: function (ctx) {
+                var val = Number(ctx.parsed.y || 0);
+                var grp = ctx.datasetIndex === 0 ? ar : en;
+                var pct = grp.tracked_sessions > 0 ? " (" + Math.round((val / grp.tracked_sessions) * 100) + "%)" : "";
+                return " " + ctx.dataset.label + ": " + fmtNum(val) + " visit" + (val === 1 ? "" : "s") + pct;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+          y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 } }, grid: { color: "rgba(0,0,0,0.06)" } }
+        }
+      }
+    });
   }
 
   function renderCharts() {
@@ -1304,6 +1502,7 @@ table.metrics-table{
   // Re-render charts once deferred Chart.js finishes loading
   window.addEventListener("load", function () {
     if (state.data && !state.trendChart) renderCharts();
+    if (state.data && !state.dwellChart) renderEngagement();
   });
 
   // Pre-fill last used email on this device and restore saved 30-day session token
