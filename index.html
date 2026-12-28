@@ -465,6 +465,11 @@ table.metrics-table{
       <span id="kpiIgSub" class="kpi-sub num"></span>
     </div>
     <div class="kpi">
+      <span class="kpi-label">TikTok clicks</span>
+      <span id="kpiTt" class="kpi-value num">—</span>
+      <span id="kpiTtSub" class="kpi-sub num"></span>
+    </div>
+    <div class="kpi">
       <span class="kpi-label">iPhone loads</span>
       <span id="kpiIphone" class="kpi-value num">—</span>
       <span id="kpiIphoneSub" class="kpi-sub num"></span>
@@ -528,6 +533,29 @@ table.metrics-table{
           <tbody id="engTableBody"></tbody>
         </table>
       </div>
+      <div class="card-head" style="margin-top:18px">
+        <div>
+          <h2 class="card-title">Engagement by source</h2>
+          <p id="engSourceSub" class="card-sub">Overall, Instagram and TikTok — tracked visits, time on page, scroll and taps</p>
+        </div>
+      </div>
+      <div class="table-wrap eng-table-wrap">
+        <table class="metrics-table">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Page</th>
+              <th>Visits</th>
+              <th>Avg time</th>
+              <th>Median</th>
+              <th>Scroll</th>
+              <th>CTA</th>
+              <th>Email</th>
+            </tr>
+          </thead>
+          <tbody id="engSourceBody"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -541,6 +569,7 @@ table.metrics-table{
     <div class="chip-row" role="tablist" aria-label="Trend metric">
       <button class="chip active" type="button" data-metric="real_browser_loads">Real-browser</button>
       <button class="chip" type="button" data-metric="instagram_clicks">Instagram</button>
+      <button class="chip" type="button" data-metric="tiktok_clicks">TikTok</button>
       <button class="chip" type="button" data-metric="iphone_loads">iPhone</button>
       <button class="chip" type="button" data-metric="sa_real_browser_loads">Saudi Arabia</button>
       <button class="chip" type="button" data-metric="total_loads">Total loads</button>
@@ -588,7 +617,7 @@ table.metrics-table{
   </section>
 
   <footer class="footnote">
-    <p><strong>How to read these numbers:</strong> Total loads include bots, curl checks, and link previews (served HTTP 200/304 GET requests). Real-browser loads exclude them, and iPhone and Saudi Arabia figures are counted within real-browser loads. All timestamps and buckets use <strong>Asia/Riyadh (AST, UTC+3)</strong>.</p>
+    <p><strong>How to read these numbers:</strong> Total loads include bots, curl checks, and link previews (served HTTP 200/304 GET requests). Real-browser loads exclude them, and iPhone, Instagram, TikTok and Saudi Arabia figures are counted within real-browser loads. TikTok clicks are landing-page loads from the TikTok in-app browser, a tiktok.com referrer, or a link tagged utm_source=tiktok or ttclid. TikTok counting starts when this update went live. All timestamps and buckets use <strong>Asia/Riyadh (AST, UTC+3)</strong>.</p>
     <div class="privacy-line">
       <span>Aggregate counts only · Zero emails, IPs, or personal data exposed</span>
       <span id="earliestNote" class="num"></span>
@@ -616,6 +645,7 @@ table.metrics-table{
   var METRIC_LABELS = {
     real_browser_loads: "Real-browser loads",
     instagram_clicks: "Instagram in-app clicks",
+    tiktok_clicks: "TikTok clicks / loads",
     iphone_loads: "iPhone loads",
     sa_real_browser_loads: "Saudi Arabia real-browser loads",
     total_loads: "Total loads",
@@ -666,6 +696,8 @@ table.metrics-table{
     kpiRealSub: document.getElementById("kpiRealSub"),
     kpiIg: document.getElementById("kpiIg"),
     kpiIgSub: document.getElementById("kpiIgSub"),
+    kpiTt: document.getElementById("kpiTt"),
+    kpiTtSub: document.getElementById("kpiTtSub"),
     kpiIphone: document.getElementById("kpiIphone"),
     kpiIphoneSub: document.getElementById("kpiIphoneSub"),
     kpiSignups: document.getElementById("kpiSignups"),
@@ -690,6 +722,8 @@ table.metrics-table{
     engEmailSub: document.getElementById("engEmailSub"),
     engChartSub: document.getElementById("engChartSub"),
     engTableBody: document.getElementById("engTableBody"),
+    engSourceBody: document.getElementById("engSourceBody"),
+    engSourceSub: document.getElementById("engSourceSub"),
     dwellCanvas: document.getElementById("dwellChart"),
     dwellFallback: document.getElementById("dwellFallback"),
     trendFallback: document.getElementById("trendFallback"),
@@ -1042,6 +1076,12 @@ table.metrics-table{
     var igPct = comb.real_browser_loads > 0 ? Math.round((comb.instagram_clicks / comb.real_browser_loads) * 100) : 0;
     el.kpiIgSub.textContent = igPct + "% of real visits";
 
+    var tt = Number(comb.tiktok_clicks || 0) || 0;
+    if (el.kpiTt) {
+      el.kpiTt.textContent = fmtNum(tt);
+      el.kpiTtSub.textContent = fmtNum(ar.tiktok_clicks) + " AR · " + fmtNum(en.tiktok_clicks) + " EN";
+    }
+
     el.kpiIphone.textContent = fmtNum(comb.iphone_loads);
     el.kpiIphoneSub.textContent = fmtNum(ar.iphone_loads) + " AR · " + fmtNum(en.iphone_loads) + " EN";
 
@@ -1055,6 +1095,7 @@ table.metrics-table{
       { label: "Real-browser loads", ar: ar.real_browser_loads, en: en.real_browser_loads, all: comb.real_browser_loads, highlight: true },
       { label: "iPhone loads", ar: ar.iphone_loads, en: en.iphone_loads, all: comb.iphone_loads },
       { label: "Instagram in-app clicks", ar: ar.instagram_clicks, en: en.instagram_clicks, all: comb.instagram_clicks },
+      { label: "TikTok clicks / loads", ar: ar.tiktok_clicks, en: en.tiktok_clicks, all: comb.tiktok_clicks },
       { label: "Saudi Arabia real-browser loads", ar: ar.sa_real_browser_loads, en: en.sa_real_browser_loads, all: comb.sa_real_browser_loads },
       {
         label: "New waitlist signups",
@@ -1167,6 +1208,38 @@ table.metrics-table{
         '<td class="col-en num">' + f(r.e) + "</td>" +
         '<td class="col-all num">' + f(r.c) + "</td></tr>";
     }).join("");
+
+    function sourceBlock(name) {
+      var src = (eng.by_source && eng.by_source[name]) || {};
+      var block = (is24 ? src.last_24h : src.all_time) || {};
+      return { ar: engGroup(block.ar), en: engGroup(block.en), combined: engGroup(block.combined) };
+    }
+    function sourceRows(label, block) {
+      var pages = [
+        { page: "Arabic /", g: block.ar },
+        { page: "English /en/", g: block.en },
+        { page: "Combined", g: block.combined }
+      ];
+      return pages.map(function (p) {
+        var g = p.g;
+        var has = g.tracked_sessions > 0;
+        return "<tr><td>" + label + "</td><td>" + p.page + "</td>" +
+          '<td class="num">' + fmtNum(g.tracked_sessions) + "</td>" +
+          '<td class="num">' + (has ? fmtDur(g.avg_dwell_sec) : "—") + "</td>" +
+          '<td class="num">' + (has ? fmtDur(g.median_dwell_sec) : "—") + "</td>" +
+          '<td class="num">' + (has ? fmtNum(g.avg_scroll_pct) + "%" : "—") + "</td>" +
+          '<td class="num">' + fmtNum(g.cta_clicks) + "</td>" +
+          '<td class="num">' + fmtNum(g.email_focus_count) + "</td></tr>";
+      }).join("");
+    }
+    if (el.engSourceBody) {
+      if (el.engSourceSub) el.engSourceSub.textContent = "Overall, Instagram and TikTok tracked visits — " + winLabel;
+      el.engSourceBody.innerHTML =
+        sourceRows("Overall", { ar: ar, en: en, combined: comb }) +
+        sourceRows("Instagram", sourceBlock("instagram")) +
+        sourceRows("TikTok", sourceBlock("tiktok"));
+    }
+
 
     if (typeof window.Chart === "undefined") {
       el.dwellCanvas.classList.add("hidden");
@@ -1328,13 +1401,14 @@ table.metrics-table{
 
     // Grouped bar chart: funnel comparison
     var w = is24 ? d.last_24h : d.all_time;
-    var funnelLabels = ["Total", "Real", "Saudi", "iPhone", "Instagram", "Signups"];
+    var funnelLabels = ["Total", "Real", "Saudi", "iPhone", "Instagram", "TikTok", "Signups"];
     var arFunnel = [
       w.ar.total_loads,
       w.ar.real_browser_loads,
       w.ar.sa_real_browser_loads,
       w.ar.iphone_loads,
       w.ar.instagram_clicks,
+      w.ar.tiktok_clicks,
       w.ar.new_signups
     ];
     var enFunnel = [
@@ -1343,6 +1417,7 @@ table.metrics-table{
       w.en.sa_real_browser_loads,
       w.en.iphone_loads,
       w.en.instagram_clicks,
+      w.en.tiktok_clicks,
       w.en.new_signups
     ];
 
